@@ -129,6 +129,10 @@ def build(seed, config, geosite, geoip):
         subtract(usable(ips['yandex']) + ipv4(seed['direct_ipv4']), fi_ipv4) + ru_add))
     forbidden = [ipaddress.IPv4Network(x) for x in config.get('publication_denied_ipv4', [])]
     ru_ipv4, fi_ipv4 = subtract(ru_ipv4, forbidden), subtract(fi_ipv4, forbidden)
+    secret_pattern = config.get('publication_secret_pattern')
+    if secret_pattern:
+        ru = {rule for rule in ru if not secret_pattern.search(rule.encode())}
+        fi = {rule for rule in fi if not secret_pattern.search(rule.encode())}
     out = dict(direct_domains=sorted(ru), fi_domains=sorted(fi),
                direct_ipv4=list(map(str, ru_ipv4)), fi_ipv4=list(map(str, fi_ipv4)))
     require(all(out.values()), 'EMPTY_COMPILED_POLICY')
@@ -230,6 +234,7 @@ if __name__ == '__main__':
         main()
     except Exception as error:
         raise SystemExit('PUBLISHER_FAILED:' + (str(error) if type(error) is RuntimeError else type(error).__name__))
+
 
 
 

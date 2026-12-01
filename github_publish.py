@@ -23,6 +23,9 @@ SOURCES = {
     'v2fly/domain-list-community': ('master', MIT),
 }
 APPROVAL = 'reviewed-gpl3-mit-v1'
+SECRET_PATTERN = re.compile(rb'-----BEGIN |gh[pousr]_[A-Za-z0-9]{20,}|github_pat_|'
+                            rb'[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}',
+                            re.IGNORECASE)
 
 
 def verify_licenses(approval):
@@ -48,9 +51,7 @@ def assert_public(wire, forbidden):
         for field in ('direct_ipv4', 'fi_ipv4'):
             require(not any(ip in ipaddress.IPv4Network(cidr) for cidr in policy[field]),
                     'PUBLISH_SENSITIVE_IPV4_COVERAGE')
-    require(not re.search(rb'-----BEGIN |gh[pousr]_[A-Za-z0-9]{20,}|github_pat_|'
-                          rb'[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}',
-                          raw, re.IGNORECASE), 'PUBLISH_SECRET_PATTERN')
+    require(not SECRET_PATTERN.search(raw), 'PUBLISH_SECRET_PATTERN')
 
 
 def process(args, data=None, allowed=(0,)):
@@ -115,7 +116,8 @@ def reconcile(api, config, seed, sign, verify, forbidden, commit, run, attempt, 
         previous_raw = raw
         previous = json.loads(raw)
         require(previous['serial'] == int(current['tag_name'].split('-')[1]), 'RELEASE_SERIAL_TAG_MISMATCH')
-    config = dict(config, publication_denied_ipv4=[str(ip) + '/32' for ip in forbidden])
+    config = dict(config, publication_denied_ipv4=[str(ip) + '/32' for ip in forbidden],
+                  publication_secret_pattern=SECRET_PATTERN)
     result = refresh(config, seed, output, sign, verify, now)
     wire = output.read_bytes()
     assert_public(wire, forbidden)
@@ -177,4 +179,5 @@ if __name__ == '__main__':
     except Exception as error:
         raise SystemExit('GITHUB_PUBLISH_FAILED:' + (str(error) if type(error) is RuntimeError
                                                      else type(error).__name__))
+
 
