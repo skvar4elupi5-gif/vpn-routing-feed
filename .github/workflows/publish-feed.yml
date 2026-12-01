@@ -1,0 +1,34 @@
+name: Publish signed routing feed
+on:
+  schedule:
+    - cron: '29 5,11,17,23 * * *'
+  workflow_dispatch:
+permissions: {}
+concurrency:
+  group: vpn-routing-feed-publisher
+  cancel-in-progress: false
+jobs:
+  publish:
+    if: github.repository == vars.FEED_REPOSITORY && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    permissions:
+      contents: write
+    steps:
+      - name: Fetch exact workflow commit from public repository
+        run: |
+          git init -q
+          git fetch --quiet --depth=1 "https://github.com/${GITHUB_REPOSITORY}.git" "${GITHUB_SHA}"
+          git checkout --quiet --detach FETCH_HEAD
+          test "$(git rev-parse HEAD)" = "${GITHUB_SHA}"
+      - name: Validate, sign and publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+          FEED_RSA_PEM: ${{ secrets.FEED_RSA_PEM }}
+          FEED_DENY_IPV4: ${{ secrets.FEED_DENY_IPV4 }}
+          FEED_PIN: ${{ vars.FEED_PUBLIC_KEY_SHA256 }}
+          FEED_LICENSE_APPROVED: ${{ vars.FEED_LICENSE_APPROVED }}
+        run: |
+          /usr/bin/python3 -B github_publish.py
+
+

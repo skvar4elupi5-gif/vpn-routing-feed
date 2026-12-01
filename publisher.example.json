@@ -1,0 +1,9 @@
+{
+  "source_mode": "combined",
+  "dlc_fi_categories": ["telegram", "youtube"],
+  "domain_overrides": {},
+  "direct_ipv4_overrides": [],
+  "fi_ipv4_overrides": [],
+  "max_delta_percent": 30,
+  "initial_serial": 1
+}
